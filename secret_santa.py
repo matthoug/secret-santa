@@ -188,6 +188,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         people = list(inventory)
         history = load_history(STATE_FILE)
         launch, giver, receiver = choose_pair(people, history)
+        timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
         recipient_count = 0
         if mode is not None:
@@ -200,9 +201,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "launch": launch,
                 "giver": giver,
                 "receiver": receiver,
-                "timestamp": datetime.now(timezone.utc).isoformat(
-                    timespec="seconds"
-                ),
+                "timestamp": timestamp,
             }
         )
         save_history(history, STATE_FILE)
@@ -216,7 +215,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
 
     label = "Dev launch" if mode == "dev" else "Launch"
-    print(f"{label} {launch}: {giver} -> {receiver}")
+    print(f"{label} {launch}: {giver} -> {receiver} ({timestamp})")
     if mode is not None:
         print(f"Emails sent to {recipient_count} recipients ({mode}).")
 

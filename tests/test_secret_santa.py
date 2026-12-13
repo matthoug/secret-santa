@@ -467,7 +467,11 @@ class CliTests(unittest.TestCase):
 
                 self.assertEqual(result, 0)
                 self.assertIn("Launch 1:", first_stdout.getvalue())
-                self.assertEqual(len(ss.load_history(state_path)), 1)
+                first_history = ss.load_history(state_path)
+                self.assertEqual(len(first_history), 1)
+                self.assertIn(
+                    first_history[0]["timestamp"], first_stdout.getvalue()
+                )
 
                 second_stdout = StringIO()
                 with redirect_stdout(second_stdout):
