@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.env
+inventory.yml
+state.json
+secret_santa.log

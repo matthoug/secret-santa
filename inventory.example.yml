@@ -1,0 +1,7 @@
+# Copy this file to inventory.yml and replace the placeholder entries.
+# Format: firstname: email
+person1: person1@example.com
+person2: person2@example.com
+person3: person3@example.com
+person4: person4@example.com
+person5: person5@example.com

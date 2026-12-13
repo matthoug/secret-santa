@@ -1,0 +1,53 @@
+=== subject ===
+Tirage du secret santa de {{ month }}
+
+=== text ===
+Ho ho ho,
+
+Le tirage Secret Santa de {{ month }} est tombé.
+
+{{ giver }} doit offrir un cadeau à {{ receiver }}.
+
+À bientôt !
+
+=== html ===
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secret Santa</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f6f1e7;color:#1f2937;font-family:Arial,Helvetica,sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f1e7;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
+          <tr>
+            <td style="background-color:#14532d;padding:24px;text-align:center;">
+              <p style="margin:0;color:#fef3c7;font-size:14px;letter-spacing:1px;text-transform:uppercase;">Secret Santa de l'OLU</p>
+              <h1 style="margin:8px 0 0;color:#ffffff;font-size:26px;line-height:1.3;">Tirage du secret santa de {{ month }}</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px 28px 12px;">
+              <p style="margin:0 0 16px;font-size:17px;line-height:1.6;">Ho ho ho,</p>
+              <p style="margin:0 0 24px;font-size:17px;line-height:1.6;">Voici le tirage du Secret Santa pour ce mois-ci.</p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#fff7ed;border-left:4px solid #b91c1c;border-radius:6px;">
+                <tr>
+                  <td style="padding:20px 22px;">
+                    <p style="margin:0;font-size:20px;line-height:1.5;color:#111827;"><strong>{{ giver }}</strong> doit offrir un cadeau à <strong>{{ receiver }}</strong>.</p>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:16px 0 0;font-size:17px;line-height:1.6;">À bientôt !</p>
+            </td>
+          </tr>
+          <tr>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
