@@ -140,13 +140,14 @@ was already saved stays saved.
 
 ## Monthly cron
 
-Run at 09:00 on the first day of every month:
+Run at 10:00 on the first day of every month:
 
 ```cron
-0 9 1 * * /usr/bin/python3 /path/to/secret_santa/secret_santa.py --prod >> /path/to/secret_santa/secret_santa.log 2>&1
+0 10 1 * * /usr/bin/python3 /path/to/secret_santa/secret_santa.py --prod >> /path/to/secret_santa/secret_santa.log 2>&1
 ```
 
-Adjust the Python path if needed (`which python3`).
+Adjust the Python path if needed (`which python3`). The log file lives in the
+repository directory and is gitignored.
 
 ## Tests
 
