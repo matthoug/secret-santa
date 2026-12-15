@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime, timezone
 from email.message import EmailMessage
 from email.utils import getaddresses
 from io import StringIO
@@ -22,6 +23,18 @@ PEOPLE = ["A", "B", "C", "D", "E"]
 INVENTORY = "".join(
     f"{person}: {person.lower()}@example.com\n" for person in PEOPLE
 )
+
+# Fixed clock values: December is a normal Secret Santa month, January is
+# the first skipped birthday month.
+DECEMBER_MORNING = datetime(2026, 12, 1, 10, 0, 0)
+JANUARY_MORNING = datetime(2027, 1, 1, 10, 0, 0)
+
+
+def fake_clock(moment: datetime) -> MagicMock:
+    """Replacement for the datetime class, pinned to a fixed moment."""
+    clock = MagicMock()
+    clock.now.side_effect = lambda tz=None: moment.replace(tzinfo=tz)
+    return clock
 
 
 class CooldownTests(unittest.TestCase):
@@ -457,6 +470,7 @@ class CliTests(unittest.TestCase):
             with (
                 patch.object(ss, "INVENTORY_FILE", inventory_path),
                 patch.object(ss, "STATE_FILE", state_path),
+                patch.object(ss, "datetime", fake_clock(DECEMBER_MORNING)),
                 patch.object(ss, "send_gotify") as send_gotify,
                 patch.object(send_emails, "send_email_messages") as send_email_messages,
             ):
@@ -501,6 +515,7 @@ class CliTests(unittest.TestCase):
             with (
                 patch.object(ss, "INVENTORY_FILE", inventory_path),
                 patch.object(ss, "STATE_FILE", state_path),
+                patch.object(ss, "datetime", fake_clock(DECEMBER_MORNING)),
                 patch.object(
                     send_emails,
                     "load_mail_config",
@@ -545,6 +560,7 @@ class CliTests(unittest.TestCase):
             with (
                 patch.object(ss, "INVENTORY_FILE", inventory_path),
                 patch.object(ss, "STATE_FILE", state_path),
+                patch.object(ss, "datetime", fake_clock(DECEMBER_MORNING)),
                 patch.object(
                     send_emails,
                     "load_mail_config",
@@ -585,6 +601,7 @@ class CliTests(unittest.TestCase):
             with (
                 patch.object(ss, "INVENTORY_FILE", inventory_path),
                 patch.object(ss, "STATE_FILE", state_path),
+                patch.object(ss, "datetime", fake_clock(DECEMBER_MORNING)),
                 patch.object(
                     send_emails,
                     "load_mail_config",
@@ -623,6 +640,7 @@ class CliTests(unittest.TestCase):
             with (
                 patch.object(ss, "INVENTORY_FILE", inventory_path),
                 patch.object(ss, "STATE_FILE", state_path),
+                patch.object(ss, "datetime", fake_clock(DECEMBER_MORNING)),
                 patch.object(ss, "send_gotify") as send_gotify,
                 redirect_stderr(stderr),
             ):
@@ -645,6 +663,7 @@ class CliTests(unittest.TestCase):
             with (
                 patch.object(ss, "INVENTORY_FILE", inventory_path),
                 patch.object(ss, "STATE_FILE", state_path),
+                patch.object(ss, "datetime", fake_clock(DECEMBER_MORNING)),
                 patch.object(
                     ss,
                     "send_gotify",
@@ -668,6 +687,7 @@ class CliTests(unittest.TestCase):
             with (
                 patch.object(ss, "INVENTORY_FILE", inventory_path),
                 patch.object(ss, "STATE_FILE", state_path),
+                patch.object(ss, "datetime", fake_clock(DECEMBER_MORNING)),
                 patch.object(ss, "send_gotify") as send_gotify,
                 redirect_stderr(stderr),
             ):
@@ -677,6 +697,85 @@ class CliTests(unittest.TestCase):
             self.assertEqual(len(ss.load_history(state_path)), 0)
             self.assertIn("inventory file not found", stderr.getvalue())
             send_gotify.assert_called_once()
+
+
+class BirthdayMonthTests(unittest.TestCase):
+    """January, July, August and October are skipped entirely."""
+
+    def test_birthday_months_skip_the_launch(self) -> None:
+        for month, name in (
+            (1, "January"),
+            (7, "July"),
+            (8, "August"),
+            (10, "October"),
+        ):
+            with self.subTest(month=month):
+                with tempfile.TemporaryDirectory() as directory:
+                    state_path = Path(directory) / "state.json"
+                    stdout = StringIO()
+
+                    with (
+                        patch.object(
+                            ss,
+                            "datetime",
+                            fake_clock(datetime(2027, month, 1, 10, 0, 0)),
+                        ),
+                        # The inventory is missing on purpose: the skip
+                        # must happen before anything is read or sent.
+                        patch.object(
+                            ss,
+                            "INVENTORY_FILE",
+                            Path(directory) / "missing.yml",
+                        ),
+                        patch.object(ss, "STATE_FILE", state_path),
+                        patch.object(ss, "send_gotify") as send_gotify,
+                        patch.object(
+                            send_emails, "send_email_messages"
+                        ) as send_email_messages,
+                        redirect_stdout(stdout),
+                    ):
+                        result = ss.main(["--prod"])
+
+                    self.assertEqual(result, 0)
+                    self.assertFalse(state_path.exists())
+                    self.assertIn(name, stdout.getvalue())
+                    self.assertIn("skipped", stdout.getvalue())
+                    send_email_messages.assert_not_called()
+                    send_gotify.assert_called_once()
+                    self.assertEqual(
+                        send_gotify.call_args.args[0],
+                        "Secret Santa - skipped month",
+                    )
+                    self.assertIn("skipped", send_gotify.call_args.args[1])
+                    self.assertIn(name, send_gotify.call_args.args[1])
+
+    def test_failed_skip_notification_returns_error(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            state_path = Path(directory) / "state.json"
+            stderr = StringIO()
+
+            with (
+                patch.object(ss, "datetime", fake_clock(JANUARY_MORNING)),
+                patch.object(
+                    ss,
+                    "INVENTORY_FILE",
+                    Path(directory) / "missing.yml",
+                ),
+                patch.object(ss, "STATE_FILE", state_path),
+                patch.object(
+                    ss,
+                    "send_gotify",
+                    side_effect=RuntimeError("Gotify is down"),
+                ),
+                redirect_stdout(StringIO()),
+                redirect_stderr(stderr),
+            ):
+                result = ss.main(["--prod"])
+
+            self.assertEqual(result, 1)
+            self.assertFalse(state_path.exists())
+            self.assertIn("Gotify logging failed", stderr.getvalue())
+            self.assertIn("Gotify is down", stderr.getvalue())
 
 
 if __name__ == "__main__":

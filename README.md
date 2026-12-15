@@ -24,6 +24,10 @@ Names and email addresses are loaded from a local `inventory.yml` file.
 - A receiver sits out the next **2 launches** before receiving again.
   Example: someone who receives at launch 1 can receive again at launch 4.
 - Each launch picks at random from all pairs allowed by those rules.
+- **January, July, August and October have no launch at all.** Those are
+  birthday months, so the draw is skipped to avoid a gift on top of the
+  birthday gift. The script exits right away and sends a single
+  "this month is skipped" Gotify notification.
 
 Cooldowns are based on launches, not calendar dates.
 
@@ -148,6 +152,9 @@ Run at 10:00 on the first day of every month:
 
 Adjust the Python path if needed (`which python3`). The log file lives in the
 repository directory and is gitignored.
+
+In January, July, August and October the script still exits `0`, so a
+health-check ping chained after the job with `&&` keeps working.
 
 ## Tests
 

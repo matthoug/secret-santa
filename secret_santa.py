@@ -5,6 +5,8 @@ Rules:
 - A giver must sit out the next 2 launches.
 - A receiver must sit out the next 2 launches.
 - Nobody can give a gift to themselves.
+- January, July, August and October are birthday months: the script
+  exits right away without drawing anything.
 
 The launch history is kept in a small local JSON file.
 """
@@ -27,6 +29,9 @@ from env import ENV_FILE, load_env
 
 GIVER_COOLDOWN = 2
 RECEIVER_COOLDOWN = 2
+# January, July, August and October are birthday months: the draw is
+# skipped so nobody gets a Secret Santa gift on top of their birthday gift.
+BIRTHDAY_MONTHS = frozenset({1, 7, 8, 10})
 STATE_FILE = Path(__file__).resolve().with_name("state.json")
 INVENTORY_FILE = Path(__file__).resolve().with_name("inventory.yml")
 
@@ -182,6 +187,21 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     mode = "dev" if args.dev else "prod" if args.prod else None
+
+    now = datetime.now()
+    if now.month in BIRTHDAY_MONTHS:
+        month = now.strftime("%B")
+        print(f"{month} is a birthday month: launch skipped.")
+        try:
+            send_gotify(
+                "Secret Santa - skipped month",
+                f"Hey, this month is skipped: {month} is a birthday "
+                "month, no Secret Santa draw to avoid double gifts.",
+            )
+        except Exception as exc:
+            print(f"Gotify logging failed: {exc}", file=sys.stderr)
+            return 1
+        return 0
 
     try:
         inventory = load_inventory(INVENTORY_FILE)
